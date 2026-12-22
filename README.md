@@ -2,16 +2,14 @@
 
 ## 全体構成
 
-| IP | 役割 |
-|---|---|
-| 192.168.50.200 | Proxmox ホスト |
-| 192.168.50.201 | HAOS（VM 101） |
-| 192.168.50.202 | SLZB-MR5U（Zigbee アダプタ） |
-| 192.168.50.210 | sensors（LXC 100、このリポジトリの対象） |
+- **Proxmox ホスト** - 以下の2つを動かす
+  - **HAOS**（VM）
+  - **sensors**（LXC、このリポジトリの対象）
+- **SLZB-MR5U** - Zigbee アダプタ
 
 ### sensors のサービス
 
-- **echonetlite2mqtt** - ECHONET Lite to MQTT bridge (Docker) http://192.168.50.210:3000
+- **echonetlite2mqtt** - ECHONET Lite to MQTT bridge (Docker)、ポート 3000
 - **e2m-hass-bridge** - echonetlite2mqtt to Home Assistant bridge（ポート 3001、[カスタマイズ](docs/e2m-hass-bridge-customization.md)）
 
 ### HAOS のアドオン（このリポジトリの管理外）
