@@ -2,7 +2,7 @@
   description = "Home Automation NixOS Configuration for sensors";
 
   inputs = {
-    nixpkgs.url = "github:nixos/nixpkgs/nixos-25.11";
+    nixpkgs.url = "github:nixos/nixpkgs/nixos-26.11";
 
     sops-nix = {
       url = "github:Mic92/sops-nix";

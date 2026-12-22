@@ -50,15 +50,16 @@
     enable = true;
     nssmdns4 = true;
     nssmdns6 = true;
-    publish = {
-      enable = true;
-      addresses = true;
-      workstation = true;
-    };
     openFirewall = true;
-
-    # Enable mDNS reflection for LXC containers
-    reflector = true;
+    settings = {
+      publish = {
+        disable-publishing = false;
+        publish-addresses = true;
+        publish-workstation = true;
+      };
+      # Enable mDNS reflection for LXC containers
+      reflector.enable-reflector = true;
+    };
   };
 
   # Secrets management with sops-nix
@@ -328,7 +329,7 @@
     options = "--delete-older-than 30d";
   };
 
-  services.journald.extraConfig = "SystemMaxUse=300M";
+  services.journald.settings.Journal.SystemMaxUse = "300M";
 
   # Tailscale
   services.tailscale.enable = true;
