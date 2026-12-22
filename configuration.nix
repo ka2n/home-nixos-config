@@ -31,14 +31,12 @@
 
   # Network configuration
   networking = {
-    enableIPv6 = true;  # Required for Matter protocol
+    enableIPv6 = true;
     firewall = {
       enable = true;
       allowedTCPPorts = [
-        8482   # home-assistant-matter-hub UI
         3000   # echonetlite2mqtt UI
         3001   # e2m-hass-bridge UI
-        5540   # Matter bridge (primary)
       ];
       allowedUDPPorts = [
         3610   # ECHONET Lite standard port
@@ -47,7 +45,7 @@
     };
   };
 
-  # mDNS (required for Matter device discovery)
+  # mDNS (sensors.local)
   services.avahi = {
     enable = true;
     nssmdns4 = true;
@@ -74,10 +72,6 @@
         format = "dotenv";
         sopsFile = ./secrets/echonetlite2mqtt.env;
       };
-      home-assistant-matter-hub-env = {
-        format = "dotenv";
-        sopsFile = ./secrets/home-assistant-matter-hub.env;
-      };
 
       # e2m-hass-bridge
       e2m-hass-bridge-env = {
@@ -94,11 +88,15 @@
     containers = {
       # echonetlite2mqtt
       echonetlite2mqtt = {
-        image = "banban525/echonetlite2mqtt:latest";
+        image = "banban525/echonetlite2mqtt:v3.7.3";
         autoStart = true;
 
-        # host network mode required for ECHONET Lite UDP multicast
-        extraOptions = [ "--network=host" ];
+        extraOptions = [
+          "--network=host"  # required for ECHONET Lite UDP multicast
+          # メモリリークでホスト全体を巻き込む前に、このコンテナだけを再起動させる
+          "--memory=512m"
+          "--memory-swap=512m"
+        ];
 
         environment = {
           MQTT_BROKER = "mqtt://192.168.50.201:1883";
@@ -113,29 +111,6 @@
 
         volumes = [
           "/var/lib/echonetlite2mqtt:/data"
-        ];
-      };
-
-      # home-assistant-matter-hub
-      home-assistant-matter-hub = {
-        image = "ghcr.io/t0bst4r/home-assistant-matter-hub:latest";
-        autoStart = true;
-
-        # host network mode required for Matter/mDNS
-        extraOptions = [ "--network=host" ];
-
-        environment = {
-          HAMH_HOME_ASSISTANT_URL = "http://192.168.50.201:8123";
-          HAMH_HTTP_PORT = "8482";
-          HAMH_LOG_LEVEL = "info";
-        };
-
-        environmentFiles = [
-          config.sops.secrets.home-assistant-matter-hub-env.path
-        ];
-
-        volumes = [
-          "/var/lib/home-assistant-matter-hub:/data"
         ];
       };
     };
@@ -345,6 +320,15 @@
 
   # Nix store の自動最適化（重複ファイルをhardlink化して容量削減）
   nix.optimise.automatic = true;
+
+  # 古い世代を残し続けるとProxmoxのthin poolを圧迫する
+  nix.gc = {
+    automatic = true;
+    dates = "weekly";
+    options = "--delete-older-than 30d";
+  };
+
+  services.journald.extraConfig = "SystemMaxUse=300M";
 
   # Tailscale
   services.tailscale.enable = true;
