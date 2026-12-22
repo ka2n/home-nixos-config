@@ -5,6 +5,7 @@
 - **Current Machine**: Development/editing machine (NixOS)
 - **Target System**: `sensors` host (別マシン)
 - **Important**: このマシンは対象システム（sensors）ではありません
+- **全体構成**: Proxmox、HAOS、sensors の役割分担は README.md を参照。MQTT broker、zigbee2mqtt、matter-hub は HAOS 側で動いており、このリポジトリの管理外
 
 ## Workflow
 

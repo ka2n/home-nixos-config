@@ -1,71 +1,57 @@
 # Home Automation NixOS Configuration - sensors
 
-## サービス構成
+## 全体構成
+
+| IP | 役割 |
+|---|---|
+| 192.168.50.200 | Proxmox ホスト |
+| 192.168.50.201 | HAOS（VM 101） |
+| 192.168.50.202 | SLZB-MR5U（Zigbee アダプタ） |
+| 192.168.50.210 | sensors（LXC 100、このリポジトリの対象） |
+
+### sensors のサービス
+
+- **echonetlite2mqtt** - ECHONET Lite to MQTT bridge (Docker) http://192.168.50.210:3000
+- **e2m-hass-bridge** - echonetlite2mqtt to Home Assistant bridge（ポート 3001、[カスタマイズ](docs/e2m-hass-bridge-customization.md)）
+
+### HAOS のアドオン（このリポジトリの管理外）
 
 - **mosquitto** - MQTT broker
 - **zigbee2mqtt** - Zigbee to MQTT bridge
-- **echonetlite2mqtt** - ECHONET Lite to MQTT bridge (Docker)
-- **home-assistant-matter-hub** - Home Assistant to Matter bridge (Docker)
-
-## ターゲット環境
-
-- Proxmox LXC (x86_64)
+- **Home-Assistant-Matter-Hub**（RiDDiX 版） - Home Assistant to Matter bridge
 
 ## デプロイ手順
 
-### 1. 設定をコピー
+sensors の `/etc/nixos` はこのリポジトリの clone です。変更を push してから、sensors に root でログインして実行します。
 
 ```bash
-rsync -av --exclude='.git' --exclude='external-docs' ./ root@<target-ip>:/etc/nixos/
-```
-
-### 2. 適用
-
-```bash
-ssh root@<target-ip>
 cd /etc/nixos
+git pull --ff-only
 nixos-rebuild switch --flake .#sensors
 ```
 
-### 3. 確認
+SSH で入れない場合は、Proxmox ホストから `pct enter 100` で入れます。
+
+### 確認
 
 ```bash
-systemctl status mosquitto zigbee2mqtt
-docker ps
+systemctl status docker-echonetlite2mqtt e2m-hass-bridge
+journalctl -u docker-echonetlite2mqtt -f
 ```
 
-## Web UI
+## シークレットの編集
 
-- zigbee2mqtt: http://target-ip:8080
-- echonetlite2mqtt: http://target-ip:3000
-- home-assistant-matter-hub: http://target-ip:8482
-
-## Home Assistantトークン更新（後で）
+復号鍵は sensors と junior の分だけを登録しています（`secrets/.sops.yaml`）。
 
 ```bash
-# 開発マシンで
-sops secrets/home-assistant-matter-hub.env
-# PLACEHOLDER_TOKEN... を実際のトークンに置換して保存
-
-# ターゲットマシンに反映
-scp secrets/home-assistant-matter-hub.env root@<target-ip>:/etc/nixos/secrets/
-ssh root@<target-ip> "cd /etc/nixos && nixos-rebuild switch --flake .#sensors"
+sops secrets/echonetlite2mqtt.env
 ```
 
-## トラブルシューティング
+## ディスク容量
 
-### Zigbeeアダプターが見つからない
-```bash
-ls -l /dev/serial/by-id/
-udevadm control --reload && udevadm trigger
-```
+sensors で不要ファイルを消しても、Proxmox の thin pool には自動で返却されません。Proxmox ホストで次を実行します。
 
-### ECHONETデバイスが検出されない
 ```bash
-docker logs echonetlite2mqtt
-```
-
-### Matterハブが接続できない
-```bash
-docker logs home-assistant-matter-hub
+pct fstrim 100
+lvs -a pve
 ```
