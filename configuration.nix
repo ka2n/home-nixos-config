@@ -331,9 +331,6 @@
 
   services.journald.settings.Journal.SystemMaxUse = "300M";
 
-  # Tailscale
-  services.tailscale.enable = true;
-
   # SSH
   services.openssh = {
     enable = true;
