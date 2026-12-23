@@ -103,6 +103,10 @@
           MQTT_BROKER = "mqtt://192.168.50.201:1883";
           MQTT_USERNAME = "echonetlite2mqtt";
           ECHONET_TARGET_NETWORK = "192.168.50.0/24";
+          # エアコンのWi-Fiは取りこぼしが多く、起動時の探索だけでは機器が欠けたり
+          # 仮のIDで二重登録されたりするため、応答を長めに待つ。
+          # 機器のIP（ECHONET_DEVICE_IP_LIST）は公開しないようenvironmentFilesで渡す
+          ECHONET_COMMAND_TIMEOUT = "10000";
           REST_API_PORT = "3000";
         };
 
